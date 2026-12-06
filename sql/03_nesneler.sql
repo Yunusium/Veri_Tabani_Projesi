@@ -54,7 +54,6 @@ BEGIN
     WHERE OdaID = (SELECT r.OdaID FROM Rezervasyon r WHERE r.RezervasyonID = NEW.RezervasyonID);
 END$$
 
--- 2b. Check-out yapılınca oda "temizlikte" olur
 DROP TRIGGER IF EXISTS trg_konaklama_checkout$$
 CREATE TRIGGER trg_konaklama_checkout
 AFTER UPDATE ON Konaklama
@@ -297,11 +296,6 @@ END$$
 DELIMITER ;
 
 
--- ============================================================
--- 4. VIEW'LAR
--- ============================================================
-
--- 4a. Bugün giriş ve çıkış yapacak misafirler
 CREATE OR REPLACE VIEW v_bugun_giris_cikis AS
 SELECT 'giris' AS Islem, r.RezervasyonID, CONCAT(m.Ad, ' ', m.Soyad) AS Misafir,
        o.OdaNo, r.GirisTarihi AS Tarih
