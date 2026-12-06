@@ -1,17 +1,10 @@
--- Otel Rezervasyon ve Konaklama Yönetim Sistemi
--- 03_nesneler.sql : trigger, stored procedure, view, transaction ve indeksler
--- Önce 01_tablolar.sql ve 02_ornek_veri.sql çalıştırılmış olmalı.
--- Bu dosya tek seferde çalıştırılabilir (MySQL Workbench DELIMITER'ı kendisi yönetir).
+
 
 USE OtelRezervasyon;
 
 DELIMITER $$
 
--- ============================================================
--- 1. TRIGGER GRUBU
--- ============================================================
 
--- 1a. Çakışan rezervasyonu engelle (yeni kayıt)
 DROP TRIGGER IF EXISTS trg_rezervasyon_cakisma_ekle$$
 CREATE TRIGGER trg_rezervasyon_cakisma_ekle
 BEFORE INSERT ON Rezervasyon
@@ -30,7 +23,7 @@ BEGIN
     END IF;
 END$$
 
--- 1b. Çakışan rezervasyonu engelle (güncelleme: tarih, oda veya durum değişirse)
+
 DROP TRIGGER IF EXISTS trg_rezervasyon_cakisma_guncelle$$
 CREATE TRIGGER trg_rezervasyon_cakisma_guncelle
 BEFORE UPDATE ON Rezervasyon
@@ -50,7 +43,7 @@ BEGIN
     END IF;
 END$$
 
--- 2a. Check-in yapılınca oda "dolu" olur
+
 DROP TRIGGER IF EXISTS trg_konaklama_checkin$$
 CREATE TRIGGER trg_konaklama_checkin
 AFTER INSERT ON Konaklama
@@ -74,7 +67,7 @@ BEGIN
     END IF;
 END$$
 
--- 3. Rezervasyon ve ödeme değişikliklerini IslemLog'a yaz
+
 DROP TRIGGER IF EXISTS trg_log_rezervasyon_ekle$$
 CREATE TRIGGER trg_log_rezervasyon_ekle
 AFTER INSERT ON Rezervasyon
@@ -144,11 +137,7 @@ BEGIN
 END$$
 
 
--- ============================================================
--- 2. STORED PROCEDURE GRUBU
--- ============================================================
 
--- 2a. Verilen tarih aralığı ve oda tipi (0/NULL ise tüm tipler) için boş odaları listele
 DROP PROCEDURE IF EXISTS sp_bos_odalar$$
 CREATE PROCEDURE sp_bos_odalar(IN p_giris DATE, IN p_cikis DATE, IN p_oda_tipi_id INT)
 BEGIN
@@ -173,15 +162,13 @@ BEGIN
     ORDER BY o.OdaNo;
 END$$
 
--- 2b. Bir konaklamanın toplam tutarı = her gece için sezon fiyatı + ek hizmetler
---     Sezon fiyatı yoksa oda tipinin temel fiyatı kullanılır.
 DROP PROCEDURE IF EXISTS sp_konaklama_tutari$$
 CREATE PROCEDURE sp_konaklama_tutari(IN p_konaklama_id INT, OUT p_toplam DECIMAL(10,2))
 BEGIN
     DECLARE v_gece DECIMAL(10,2) DEFAULT 0;
     DECLARE v_hizmet DECIMAL(10,2) DEFAULT 0;
 
-    -- Konaklanan her gece (giriş dahil, çıkış hariç) için bir satır üretir
+
     WITH RECURSIVE geceler (rez_id, tarih, cikis) AS (
         SELECT r.RezervasyonID, r.GirisTarihi, r.CikisTarihi
         FROM Konaklama k
@@ -211,7 +198,7 @@ BEGIN
     SET p_toplam = v_gece + v_hizmet;
 END$$
 
--- 2c. Aylık doluluk oranı ve gelir raporu
+
 DROP PROCEDURE IF EXISTS sp_aylik_rapor$$
 CREATE PROCEDURE sp_aylik_rapor(IN p_yil INT, IN p_ay INT)
 BEGIN
@@ -225,7 +212,7 @@ BEGIN
     SET v_bas = STR_TO_DATE(CONCAT(p_yil, '-', LPAD(p_ay, 2, '0'), '-01'), '%Y-%m-%d');
     SET v_bit = DATE_ADD(LAST_DAY(v_bas), INTERVAL 1 DAY);
 
-    -- Ayın içinde kalan dolu geceler (onaylı ve tamamlanmış rezervasyonlar)
+
     SELECT COALESCE(SUM(DATEDIFF(LEAST(r.CikisTarihi, v_bit), GREATEST(r.GirisTarihi, v_bas))), 0)
     INTO v_dolu_gece
     FROM Rezervasyon r
@@ -250,12 +237,7 @@ BEGIN
 END$$
 
 
--- ============================================================
--- 3. CHECK-OUT TRANSACTION
--- ============================================================
--- Konaklamayı kapatır, kalan tutarı ödeme olarak kaydeder, rezervasyonu tamamlar.
--- Oda durumu (temizlikte) trg_konaklama_checkout tetikleyicisi tarafından aynı
--- transaction içinde güncellenir. Herhangi bir adım hata verirse ROLLBACK yapılır.
+
 DROP PROCEDURE IF EXISTS sp_checkout$$
 CREATE PROCEDURE sp_checkout(IN p_rezervasyon_id INT, IN p_odeme_turu VARCHAR(10))
 BEGIN
@@ -345,28 +327,9 @@ FROM Oda o
 JOIN OdaTipi t ON t.OdaTipiID = o.OdaTipiID;
 
 
--- ============================================================
--- 5. İNDEKSLER
--- ============================================================
--- Oda numarası (Oda.OdaNo) ve misafir e-postası (Misafir.Eposta) UNIQUE
--- olduğu için zaten indeksli. Tarih sorguları için ek indeksler:
--- Bu dosya bir kez çalıştırılmalı (aynı isimle tekrar çalışmaz).
+
 CREATE INDEX idx_rezervasyon_tarih ON Rezervasyon (GirisTarihi, CikisTarihi);
 CREATE INDEX idx_rezervasyon_oda_tarih ON Rezervasyon (OdaID, GirisTarihi, CikisTarihi);
 
 
--- ============================================================
--- 6. TEST SORGULARI (çalıştırmak için başındaki -- işaretlerini kaldırın)
--- ============================================================
--- CALL sp_bos_odalar('2026-12-10', '2026-12-13', 1);
--- CALL sp_konaklama_tutari(1, @t); SELECT @t;
--- CALL sp_aylik_rapor(2026, 8);
--- SELECT * FROM v_bugun_giris_cikis;
--- SELECT * FROM v_oda_durumu;
---
--- Çakışma testi (hata vermeli):
--- INSERT INTO Rezervasyon (MisafirID, OdaID, GirisTarihi, CikisTarihi, KisiSayisi, Durum)
--- VALUES (1, 1, '2026-08-01', '2026-08-03', 1, 'onayli');
---
--- Başarısız check-out testi (ROLLBACK, geçersiz ödeme türü CHECK'e takılır):
--- CALL sp_checkout(<açık bir konaklamanın RezervasyonID'si>, 'bitcoin');
+
