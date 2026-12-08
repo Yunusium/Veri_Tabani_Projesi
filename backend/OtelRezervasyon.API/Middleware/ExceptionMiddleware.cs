@@ -1,0 +1,85 @@
+using System.Net;
+using System.Text.Json;
+using MySqlConnector;
+
+namespace OtelRezervasyon.API.Middleware;
+
+public class ExceptionMiddleware
+{
+    private readonly RequestDelegate _next;
+    private readonly ILogger<ExceptionMiddleware> _logger;
+
+    public ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger)
+    {
+        _next = next;
+        _logger = logger;
+    }
+
+    public async Task InvokeAsync(HttpContext context)
+    {
+        try
+        {
+            await _next(context);
+        }
+        catch (Exception ex)
+        {
+            await HandleExceptionAsync(context, ex);
+        }
+    }
+
+    private async Task HandleExceptionAsync(HttpContext context, Exception ex)
+    {
+        HttpStatusCode status;
+        string message;
+
+        switch (ex)
+        {
+            case UnauthorizedAccessException uex:
+                status = HttpStatusCode.Unauthorized;
+                message = uex.Message;
+                break;
+            case KeyNotFoundException kex:
+                status = HttpStatusCode.NotFound;
+                message = kex.Message;
+                break;
+            case InvalidOperationException iex:
+                status = HttpStatusCode.BadRequest;
+                message = iex.Message;
+                break;
+            case MySqlException mex:
+                (status, message) = MapMySqlException(mex);
+                _logger.LogWarning(mex, "MySQL Hatası ({SqlState} / {Number}): {Message}", mex.SqlState, mex.Number, mex.Message);
+                break;
+            default:
+                status = HttpStatusCode.InternalServerError;
+                message = "Sunucu hatası oluştu: " + ex.Message;
+                _logger.LogError(ex, "Beklenmeyen hata");
+                break;
+        }
+
+        context.Response.ContentType = "application/json; charset=utf-8";
+        context.Response.StatusCode = (int)status;
+
+        var payload = JsonSerializer.Serialize(new
+        {
+            hata = message,
+            durumKodu = (int)status
+        });
+        await context.Response.WriteAsync(payload);
+    }
+
+    private static (HttpStatusCode, string) MapMySqlException(MySqlException mex)
+    {
+        // Trigger SIGNAL SQLSTATE '45000' -> MySQL error 1644
+        if (mex.Number == 1644 || mex.SqlState == "45000")
+            return (HttpStatusCode.Conflict, $"Veritabanı Kuralı / Trigger: {mex.Message}");
+
+        return mex.Number switch
+        {
+            1062 => (HttpStatusCode.Conflict, $"Tekrarlanan kayıt (UNIQUE ihlali): {mex.Message}"),
+            1451 or 1452 => (HttpStatusCode.Conflict, $"İlişkisel bütünlük (FOREIGN KEY) hatası: {mex.Message}"),
+            3819 => (HttpStatusCode.BadRequest, $"CHECK kısıtı ihlali (Transaction ROLLBACK uygulandıysa değişiklikler geri alındı): {mex.Message}"),
+            _ => (HttpStatusCode.BadRequest, $"Veritabanı hatası (#{mex.Number}): {mex.Message}")
+        };
+    }
+}
