@@ -11,7 +11,7 @@ public class RezervasyonRepository
 
     public RezervasyonRepository(IDbConnectionFactory db) => _db = db;
 
-    // STORED PROCEDURE: sp_bos_odalar + sezonluk tahmini toplam fiyat hesabı
+   
     public async Task<List<BosOdaResult>> GetBosOdalarAsync(DateTime giris, DateTime cikis, int? odaTipiId)
     {
         var list = new List<BosOdaResult>();
@@ -40,7 +40,7 @@ public class RezervasyonRepository
             }
         }
 
-        // Her oda tipi için sezon fiyatlarını dikkate alarak konaklama tahmini fiyatını hesapla
+        
         var tipFiyatlari = new Dictionary<int, decimal>();
         foreach (var tipId in list.Select(x => x.OdaTipiID).Distinct())
         {
