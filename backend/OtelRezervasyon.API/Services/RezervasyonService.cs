@@ -34,7 +34,7 @@ public class RezervasyonService
             ? (string.IsNullOrWhiteSpace(req.Durum) ? "onayli" : req.Durum!)
             : "beklemede";
 
-        // Çakışma kontrolü veritabanı seviyesinde trg_rezervasyon_cakisma_ekle tarafından da yapılır.
+       
         var rezId = await _repo.CreateAsync(misafirId, req, durum);
 
         var misafir = await _otelRepo.GetMisafirByIdAsync(misafirId);
