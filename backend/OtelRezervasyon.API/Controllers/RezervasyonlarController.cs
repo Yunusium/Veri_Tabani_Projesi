@@ -35,7 +35,7 @@ public class RezervasyonlarController : ControllerBase
         return Ok(rez);
     }
 
-    /// <summary>Yeni rezervasyon oluşturur (Çakışma kontrolü MySQL TRIGGER ile yapılır).</summary>
+   
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] RezervasyonCreateRequest req)
     {
