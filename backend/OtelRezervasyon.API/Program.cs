@@ -65,7 +65,6 @@ builder.Services.AddCors(opt =>
     opt.AddDefaultPolicy(policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
 });
 
-// Katmanlı Mimari DI Kayıtları (Repository -> Service)
 builder.Services.AddSingleton<IDbConnectionFactory, MySqlConnectionFactory>();
 builder.Services.AddSingleton<JwtService>();
 builder.Services.AddSingleton<BildirimService>();
@@ -84,7 +83,7 @@ builder.Services.AddScoped<RaporService>();
 
 var app = builder.Build();
 
-// Örnek veri SQL'indeki yer tutucu şifreleri başlangıçta gerçek BCrypt hash'ine yükselt
+
 using (var scope = app.Services.CreateScope())
 {
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
