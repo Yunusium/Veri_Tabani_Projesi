@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Otel Rezervasyon ve Konaklama Yönetim Sistemi</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">HOTEL DB</span>
+      <div>
+        <h1>Otel Rezervasyon &amp; Konaklama Yönetimi</h1>
+        <small>.NET 8 REST API + MySQL 8 (Trigger · SP · View · Transaction · İndeks)</small>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <a href="/swagger" target="_blank" class="btn btn-ghost">Swagger API</a>
+      <div id="userInfoBox" class="user-box hidden">
+        <span id="userLabel"></span>
+        <span id="roleBadge" class="badge"></span>
+        <button id="btnLogout" class="btn btn-danger btn-sm">Çıkış</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <main id="authSection" class="container auth-grid">
+    <section class="card">
+      <h2>Giriş Yap</h2>
+      <form id="loginForm" class="form-grid">
+        <label>Kullanıcı Adı
+          <input type="text" id="loginUser" required placeholder="ör. hakan.yilmaz" />
+        </label>
+        <label>Şifre
+          <input type="password" id="loginPass" required placeholder="Şifre123!" />
+        </label>
+        <button type="submit" class="btn btn-primary">Giriş Yap</button>
+      </form>
+
+      <div class="demo-box">
+        <p><strong>Hızlı Demo Girişleri</strong> (Varsayılan şifre: <code>Sifre123!</code>)</p>
+        <div class="demo-buttons">
+          <button type="button" class="btn btn-outline btn-sm" onclick="fillDemo('misafir1','Sifre123!')">Misafir (misafir1)</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="fillDemo('elif.aydin','Sifre123!')">Resepsiyon (elif.aydin)</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="fillDemo('hakan.yilmaz','Sifre123!')">Yönetici (hakan.yilmaz)</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Yeni Misafir Kaydı</h2>
+      <form id="registerForm" class="form-grid two-col">
+        <label>Ad <input type="text" id="regAd" required /></label>
+        <label>Soyad <input type="text" id="regSoyad" required /></label>
+        <label>Kimlik / Pasaport No <input type="text" id="regKimlik" required /></label>
+        <label>Telefon <input type="text" id="regTel" placeholder="05xx..." /></label>
+        <label>E-posta <input type="email" id="regEmail" required /></label>
+        <label>Doğum Tarihi <input type="date" id="regDogum" /></label>
+        <label>Kullanıcı Adı <input type="text" id="regUser" required /></label>
+        <label>Şifre (min 6) <input type="password" id="regPass" required minlength="6" /></label>
+        <div class="full-span">
+          <button type="submit" class="btn btn-success">Kayıt Ol ve Giriş Yap</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card full-span">
+      <h3>Giriş Yapmadan Boş Oda Ara (<code>sp_bos_odalar</code>)</h3>
+      <form id="publicSearchForm" class="inline-form">
+        <label>Giriş <input type="date" id="pubGiris" required /></label>
+        <label>Çıkış <input type="date" id="pubCikis" required /></label>
+        <label>Oda Tipi
+          <select id="pubTip"></select>
+        </label>
+        <button type="submit" class="btn btn-primary">Boş Odaları Getir</button>
+      </form>
+      <div id="publicSearchResults" class="table-wrap"></div>
+    </section>
+  </main>
+
+  <main id="appSection" class="container hidden">
+    <nav id="navTabs" class="tabs"></nav>
+
+   
+    <section id="tab-misafir-ara" class="tab-panel hidden">
+      <div class="card">
+        <h2>Boş Oda Ara &amp; Rezervasyon Yap</h2>
+        <p class="hint">Arama <code>sp_bos_odalar</code> prosedürünü çağırır; rezervasyon sırasında çakışma kontrolü <code>trg_rezervasyon_cakisma_ekle</code> trigger'ı ile veritabanında yapılır.</p>
+        <form id="searchForm" class="inline-form">
+          <label>Giriş Tarihi <input type="date" id="srGiris" required /></label>
+          <label>Çıkış Tarihi <input type="date" id="srCikis" required /></label>
+          <label>Oda Tipi <select id="srTip"></select></label>
+          <label>Kişi Sayısı <input type="number" id="srKisi" value="2" min="1" max="10" required /></label>
+          <button type="submit" class="btn btn-primary">Odaları Listele</button>
+        </form>
+        <div id="searchResults" class="table-wrap"></div>
+      </div>
+
+      <div class="card">
+        <h3>Çakışan Rezervasyon Trigger Testi (<code>SIGNAL SQLSTATE '45000'</code>)</h3>
+        <p class="hint">Bilerek aynı oda ve çakışan tarihle rezervasyon göndererek veritabanı trigger'ının engellemesini test edin.</p>
+        <form id="conflictTestForm" class="inline-form">
+          <label>Oda ID <input type="number" id="cfOdaId" value="1" min="1" required /></label>
+          <label>Giriş <input type="date" id="cfGiris" required /></label>
+          <label>Çıkış <input type="date" id="cfCikis" required /></label>
+          <button type="submit" class="btn btn-warning">Çakışmalı İstek Gönder</button>
+        </form>
+      </div>
+    </section>
+
+   
+    <section id="tab-misafir-rez" class="tab-panel hidden">
+      <div class="card">
+        <div class="section-head">
+          <h2>Rezervasyonlarım</h2>
+          <button class="btn btn-outline btn-sm" onclick="loadMisafirData()">Yenile</button>
+        </div>
+        <div id="misafirRezTable" class="table-wrap"></div>
+      </div>
+      <div class="card">
+        <h2>Geçmiş &amp; Aktif Konaklamalarım</h2>
+        <div id="misafirKonaklamaTable" class="table-wrap"></div>
+      </div>
+    </section>
+
+   
+    <section id="tab-resepsiyon" class="tab-panel hidden">
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-head">
+            <h2>Bugün Giriş / Çıkış (<code>v_bugun_giris_cikis</code>)</h2>
+            <button class="btn btn-outline btn-sm" onclick="loadResepsiyonData()">Yenile</button>
+          </div>
+          <div id="bugunTable" class="table-wrap"></div>
+        </div>
+        <div class="card">
+          <h2>Resepsiyon Hızlı Rezervasyon</h2>
+          <form id="resRezForm" class="form-grid two-col">
+            <label>Misafir <select id="resMisafirId" required></select></label>
+            <label>Oda <select id="resOdaId" required></select></label>
+            <label>Giriş <input type="date" id="resGiris" required /></label>
+            <label>Çıkış <input type="date" id="resCikis" required /></label>
+            <label>Kişi <input type="number" id="resKisi" value="2" min="1" required /></label>
+            <label>Durum
+              <select id="resDurum">
+                <option value="onayli">onayli</option>
+                <option value="beklemede">beklemede</option>
+              </select>
+            </label>
+            <div class="full-span">
+              <button type="submit" class="btn btn-primary">Rezervasyon Oluştur</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Rezervasyonlar &amp; Check-In İşlemi</h2>
+        <div id="allRezTable" class="table-wrap"></div>
+      </div>
+
+      <div class="card">
+        <h2>Aktif Konaklamalar · Ek Hizmet · Ödeme · Check-Out (<code>sp_checkout</code> Transaction)</h2>
+        <p class="hint">Check-out tek MySQL transaction içinde konaklamayı kapatır, ödemeyi kaydeder, rezervasyonu tamamlar ve trigger ile odayı <strong>temizlikte</strong> yapar. <strong>ROLLBACK Testi</strong> butonu geçersiz ödeme türü (<code>bitcoin</code>) göndererek transaction geri alımını gösterir.</p>
+        <div id="aktifKonaklamaTable" class="table-wrap"></div>
+      </div>
+
+      <div id="hizmetModalCard" class="card hidden">
+        <h3>Konaklamaya Ek Hizmet / Kısmi Ödeme Ekle (Konaklama #<span id="seciliKonaklamaId"></span>)</h3>
+        <div class="grid-2">
+          <form id="addHizmetForm" class="inline-form">
+            <label>Ek Hizmet <select id="ekHizmetSelect"></select></label>
+            <label>Adet <input type="number" id="ekHizmetAdet" value="1" min="1" /></label>
+            <button type="submit" class="btn btn-primary btn-sm">Hizmet Ekle</button>
+          </form>
+          <form id="addOdemeForm" class="inline-form">
+            <label>Tutar (TL) <input type="number" id="kismiTutar" step="0.01" min="1" required /></label>
+            <label>Tür
+              <select id="kismiTur">
+                <option value="kart">kart</option>
+                <option value="nakit">nakit</option>
+              </select>
+            </label>
+            <button type="submit" class="btn btn-success btn-sm">Ödeme Al</button>
+          </form>
+        </div>
+        <div id="konaklamaDetayBox" class="table-wrap"></div>
+      </div>
+    </section>
+
+   
+    <section id="tab-temizlik" class="tab-panel hidden">
+      <div class="card">
+        <div class="section-head">
+          <h2>Oda Durum Panosu (<code>v_oda_durumu</code>)</h2>
+          <button class="btn btn-outline btn-sm" onclick="loadTemizlikData()">Yenile</button>
+        </div>
+        <div id="odaDurumBoard" class="room-grid"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Yeni Temizlik Görevi Ata</h3>
+          <form id="temizlikForm" class="inline-form">
+            <label>Oda <select id="temOdaId"></select></label>
+            <label>Personel <select id="temPerId"></select></label>
+            <label>Durum
+              <select id="temDurum">
+                <option value="bekliyor">bekliyor</option>
+                <option value="tamamlandi">tamamlandi</option>
+              </select>
+            </label>
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Son Temizlik Kayıtları</h3>
+          <div id="temizlikTable" class="table-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    
+    <section id="tab-raporlar" class="tab-panel hidden">
+      <div class="card">
+        <div class="section-head">
+          <h2>Aylık Doluluk ve Gelir Raporu (<code>sp_aylik_rapor</code>)</h2>
+          <form id="raporForm" class="inline-form">
+            <label>Yıl <input type="number" id="rapYil" value="2026" min="2020" max="2035" /></label>
+            <label>Ay <input type="number" id="rapAy" value="8" min="1" max="12" /></label>
+            <button type="submit" class="btn btn-primary btn-sm">Raporu Getir</button>
+          </form>
+        </div>
+        <div id="aylikKpiGrid" class="kpi-grid"></div>
+        <div class="chart-grid">
+          <div class="chart-box"><h4>Aylık Gelir (TL)</h4><canvas id="gelirChart"></canvas></div>
+          <div class="chart-box"><h4>Aylık Doluluk Oranı (%)</h4><canvas id="dolulukChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-head">
+            <h3>İşlem Logları (<code>IslemLog</code> Trigger Çıktıları)</h3>
+            <button class="btn btn-outline btn-sm" onclick="loadRaporlar()">Yenile</button>
+          </div>
+          <div id="logTable" class="table-wrap"></div>
+        </div>
+        <div class="card">
+          <h3>E-posta Bildirim Kayıtları (Ek Puan)</h3>
+          <div id="bildirimTable" class="table-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    
+    <section id="tab-yonetim" class="tab-panel hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Oda Tipleri CRUD</h3>
+          <form id="odaTipiForm" class="inline-form">
+            <input type="text" id="otAd" placeholder="Tip Adı" required />
+            <input type="number" id="otKap" placeholder="Kapasite" min="1" required />
+            <input type="number" id="otFiyat" placeholder="Temel Fiyat" step="0.01" required />
+            <input type="text" id="otAciklama" placeholder="Açıklama" />
+            <button type="submit" class="btn btn-primary btn-sm">Ekle</button>
+          </form>
+          <div id="odaTipiTable" class="table-wrap"></div>
+        </div>
+
+        <div class="card">
+          <h3>Odalar CRUD</h3>
+          <form id="odaForm" class="inline-form">
+            <select id="odaTipSelect"></select>
+            <input type="text" id="odaNoInput" placeholder="Oda No (ör. 601)" required />
+            <input type="number" id="odaKatInput" placeholder="Kat" required />
+            <button type="submit" class="btn btn-primary btn-sm">Ekle</button>
+          </form>
+          <div id="odaCrudTable" class="table-wrap"></div>
+        </div>
+
+        <div class="card">
+          <h3>Sezon Fiyatları CRUD</h3>
+          <form id="sezonForm" class="inline-form">
+            <select id="sezTipSelect"></select>
+            <input type="date" id="sezBas" required />
+            <input type="date" id="sezBit" required />
+            <input type="number" id="sezFiyat" placeholder="Gecelik Fiyat" step="0.01" required />
+            <button type="submit" class="btn btn-primary btn-sm">Ekle</button>
+          </form>
+          <div id="sezonTable" class="table-wrap"></div>
+        </div>
+
+        <div class="card">
+          <h3>Ek Hizmetler CRUD</h3>
+          <form id="hizmetCrudForm" class="inline-form">
+            <input type="text" id="hizAd" placeholder="Hizmet Adı" required />
+            <input type="number" id="hizFiyat" placeholder="Birim Fiyat" step="0.01" required />
+            <button type="submit" class="btn btn-primary btn-sm">Ekle</button>
+          </form>
+          <div id="hizmetCrudTable" class="table-wrap"></div>
+        </div>
+
+        <div class="card full-span">
+          <h3>Personel CRUD</h3>
+          <form id="personelForm" class="inline-form">
+            <input type="text" id="perAd" placeholder="Ad" required />
+            <input type="text" id="perSoyad" placeholder="Soyad" required />
+            <select id="perGorev">
+              <option value="resepsiyon">resepsiyon</option>
+              <option value="kat_gorevlisi">kat_gorevlisi</option>
+              <option value="yonetici">yonetici</option>
+            </select>
+            <input type="date" id="perTarih" required />
+            <input type="text" id="perKadi" placeholder="Kullanıcı adı (opsiyonel)" />
+            <input type="password" id="perSifre" placeholder="Şifre (opsiyonel)" />
+            <button type="submit" class="btn btn-primary btn-sm">Ekle</button>
+          </form>
+          <div id="personelTable" class="table-wrap"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
