@@ -14,7 +14,7 @@ public class KonaklamalarController : ControllerBase
 
     public KonaklamalarController(KonaklamaService service) => _service = service;
 
-    /// <summary>VIEW (v_bugun_giris_cikis): Bugün giriş ve çıkış yapacak misafir listesi.</summary>
+   
     [HttpGet("bugun")]
     [Authorize(Roles = "resepsiyon,yonetici")]
     public async Task<IActionResult> GetBugunGirisCikis() => Ok(await _service.GetBugunGirisCikisAsync());
@@ -31,7 +31,7 @@ public class KonaklamalarController : ControllerBase
         return Ok(await _service.GetKonaklamalarAsync(null, sadeceAktif));
     }
 
-    /// <summary>Check-in işlemi (trg_konaklama_checkin trigger'ı odayı otomatik 'dolu' yapar).</summary>
+ 
     [HttpPost("checkin")]
     [Authorize(Roles = "resepsiyon,yonetici")]
     public async Task<IActionResult> CheckIn([FromBody] CheckInRequest req)
@@ -54,7 +54,7 @@ public class KonaklamalarController : ControllerBase
         return Created(string.Empty, new { konaklamaHizmetiId = id, mesaj = "Ek hizmet eklendi." });
     }
 
-    /// <summary>STORED PROCEDURE (sp_konaklama_tutari): Sezonluk oda geceleri + ek hizmetler toplamını hesaplar.</summary>
+    
     [HttpGet("{konaklamaId:int}/tutar")]
     public async Task<IActionResult> GetToplamTutar(int konaklamaId)
     {
@@ -74,7 +74,7 @@ public class KonaklamalarController : ControllerBase
         return Created(string.Empty, new { odemeId = id, mesaj = "Kısmi ödeme kaydedildi." });
     }
 
-    /// <summary>TRANSACTION + SP (sp_checkout): Konaklamayı kapatır, ödemeyi alır, odayı temizliğe alır; hata olursa ROLLBACK.</summary>
+  
     [HttpPost("checkout")]
     [Authorize(Roles = "resepsiyon,yonetici")]
     public async Task<IActionResult> CheckOut([FromBody] CheckOutRequest req)
@@ -93,22 +93,22 @@ public class RaporlarController : ControllerBase
 
     public RaporlarController(RaporService service) => _service = service;
 
-    /// <summary>STORED PROCEDURE (sp_aylik_rapor): Seçilen yıl ve ay için doluluk oranı ve gelir raporu.</summary>
+    
     [HttpGet("aylik")]
     public async Task<IActionResult> GetAylikRapor([FromQuery] int yil, [FromQuery] int ay) =>
         Ok(await _service.GetAylikRaporAsync(yil, ay));
 
-    /// <summary>Ek Puan: Seçilen yılın 12 ayı için grafik verisi.</summary>
+   
     [HttpGet("yillik-grafik")]
     public async Task<IActionResult> GetYillikGrafik([FromQuery] int yil) =>
         Ok(await _service.GetYillikGrafikAsync(yil));
 
-    /// <summary>Trigger'lar tarafından doldurulan IslemLog kayıtlarını döner.</summary>
+   
     [HttpGet("loglar")]
     public async Task<IActionResult> GetLoglar([FromQuery] int limit = 100) =>
         Ok(await _service.GetIslemLoglariAsync(limit));
 
-    /// <summary>Ek Puan: Gönderilen / simüle edilen e-posta bildirim geçmişi.</summary>
+  
     [HttpGet("bildirimler")]
     public IActionResult GetBildirimler() => Ok(_service.GetBildirimler());
 }
