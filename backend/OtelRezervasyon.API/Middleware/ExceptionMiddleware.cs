@@ -70,7 +70,7 @@ public class ExceptionMiddleware
 
     private static (HttpStatusCode, string) MapMySqlException(MySqlException mex)
     {
-        // Trigger SIGNAL SQLSTATE '45000' -> MySQL error 1644
+       
         if (mex.Number == 1644 || mex.SqlState == "45000")
             return (HttpStatusCode.Conflict, $"Veritabanı Kuralı / Trigger: {mex.Message}");
 
