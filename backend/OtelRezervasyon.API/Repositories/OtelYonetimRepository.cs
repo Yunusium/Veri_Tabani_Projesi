@@ -10,7 +10,7 @@ public class OtelYonetimRepository
 
     public OtelYonetimRepository(IDbConnectionFactory db) => _db = db;
 
-    // --- ODA TİPLERİ ---
+   
     public async Task<List<OdaTipi>> GetOdaTipleriAsync()
     {
         var list = new List<OdaTipi>();
@@ -70,7 +70,7 @@ public class OtelYonetimRepository
         return await cmd.ExecuteNonQueryAsync() > 0;
     }
 
-    // --- ODALAR ---
+  
     public async Task<List<Oda>> GetOdalarAsync()
     {
         var list = new List<Oda>();
@@ -168,7 +168,7 @@ public class OtelYonetimRepository
         return await cmd.ExecuteNonQueryAsync() > 0;
     }
 
-    // --- SEZON FİYATLARI ---
+  
     public async Task<List<SezonFiyati>> GetSezonFiyatlariAsync()
     {
         var list = new List<SezonFiyati>();
@@ -234,7 +234,6 @@ public class OtelYonetimRepository
         return await cmd.ExecuteNonQueryAsync() > 0;
     }
 
-    // --- EK HİZMETLER ---
     public async Task<List<EkHizmet>> GetEkHizmetlerAsync()
     {
         var list = new List<EkHizmet>();
@@ -284,7 +283,7 @@ public class OtelYonetimRepository
         return await cmd.ExecuteNonQueryAsync() > 0;
     }
 
-    // --- PERSONEL ---
+    
     public async Task<List<Personel>> GetPersonellerAsync()
     {
         var list = new List<Personel>();
@@ -369,7 +368,7 @@ public class OtelYonetimRepository
         return await cmd.ExecuteNonQueryAsync() > 0;
     }
 
-    // --- MİSAFİRLER ---
+ 
     public async Task<List<Misafir>> GetMisafirlerAsync()
     {
         var list = new List<Misafir>();
@@ -420,7 +419,7 @@ public class OtelYonetimRepository
         DogumTarihi = r.GetNullableDateTime("DogumTarihi")
     };
 
-    // --- TEMİZLİK KAYITLARI ---
+  
     public async Task<List<TemizlikKaydi>> GetTemizlikKayitlariAsync()
     {
         var list = new List<TemizlikKaydi>();
