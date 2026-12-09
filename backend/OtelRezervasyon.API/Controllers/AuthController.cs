@@ -26,7 +26,7 @@ public class AuthController : ControllerBase
 
     public AuthController(AuthService auth) => _auth = auth;
 
-    /// <summary>Kullanıcı girişi (JWT Token döner).</summary>
+  
     [HttpPost("login")]
     [AllowAnonymous]
     public async Task<ActionResult<AuthResponse>> Login([FromBody] LoginRequest req)
@@ -35,7 +35,7 @@ public class AuthController : ControllerBase
         return Ok(res);
     }
 
-    /// <summary>Yeni misafir kaydı oluşturur ve JWT Token döner.</summary>
+
     [HttpPost("register")]
     [AllowAnonymous]
     public async Task<ActionResult<AuthResponse>> Register([FromBody] RegisterMisafirRequest req)
@@ -44,7 +44,7 @@ public class AuthController : ControllerBase
         return Created(string.Empty, res);
     }
 
-    /// <summary>Oturum açmış kullanıcının token bilgilerini döner.</summary>
+   
     [HttpGet("me")]
     [Authorize]
     public IActionResult Me()
