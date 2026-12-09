@@ -59,12 +59,12 @@ public class OdalarController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetAll() => Ok(await _service.GetOdalarAsync());
 
-    /// <summary>VIEW (v_oda_durumu): Oda bazında güncel durum ve son temizlik tarihini getirir.</summary>
+   
     [HttpGet("durum-ozeti")]
     [Authorize(Roles = "resepsiyon,yonetici")]
     public async Task<IActionResult> GetDurumOzeti() => Ok(await _service.GetOdaDurumuViewAsync());
 
-    /// <summary>STORED PROCEDURE (sp_bos_odalar): Tarih aralığı ve oda tipine göre müsait odaları + sezon fiyatını getirir.</summary>
+   
     [HttpGet("bos")]
     [AllowAnonymous]
     public async Task<IActionResult> GetBosOdalar(
