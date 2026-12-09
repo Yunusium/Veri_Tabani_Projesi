@@ -11,7 +11,6 @@ public class KonaklamaRepository
 
     public KonaklamaRepository(IDbConnectionFactory db) => _db = db;
 
-    // VIEW: v_bugun_giris_cikis
     public async Task<List<BugunGirisCikisView>> GetBugunGirisCikisAsync()
     {
         var list = new List<BugunGirisCikisView>();
@@ -86,7 +85,6 @@ public class KonaklamaRepository
         await using var tx = await conn.BeginTransactionAsync();
         try
         {
-            // İptal veya tamamlanmış rezervasyona check-in engelle
             await using var cmdRez = new MySqlCommand(
                 "SELECT Durum FROM Rezervasyon WHERE RezervasyonID = @RezId FOR UPDATE;", conn, tx);
             cmdRez.Parameters.AddWithValue("@RezId", rezervasyonId);
@@ -105,7 +103,6 @@ public class KonaklamaRepository
                 await cmdUpd.ExecuteNonQueryAsync();
             }
 
-            // Konaklama INSERT -> trg_konaklama_checkin trigger'ı odayı otomatik 'dolu' yapar
             await using var cmdIns = new MySqlCommand("""
                 INSERT INTO Konaklama (RezervasyonID, PersonelID, GercekGiris)
                 VALUES (@RezId, @PerId, NOW());
@@ -169,7 +166,7 @@ public class KonaklamaRepository
         return Convert.ToInt32(await cmd.ExecuteScalarAsync());
     }
 
-    // STORED PROCEDURE: sp_konaklama_tutari
+    
     public async Task<decimal> GetToplamTutarAsync(int konaklamaId)
     {
         await using var conn = await _db.CreateOpenConnectionAsync();
@@ -221,7 +218,7 @@ public class KonaklamaRepository
         return Convert.ToInt32(await cmd.ExecuteScalarAsync());
     }
 
-    // STORED PROCEDURE + TRANSACTION: sp_checkout
+
     public async Task CheckOutAsync(int rezervasyonId, string odemeTuru)
     {
         await using var conn = await _db.CreateOpenConnectionAsync();
