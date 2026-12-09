@@ -10,7 +10,6 @@ public class RaporRepository
 
     public RaporRepository(IDbConnectionFactory db) => _db = db;
 
-    // STORED PROCEDURE: sp_aylik_rapor
     public async Task<AylikRaporResult> GetAylikRaporAsync(int yil, int ay)
     {
         await using var conn = await _db.CreateOpenConnectionAsync();
