@@ -1,0 +1,7 @@
+
+workspace:
+  id: 6f35bcf5-7f1c-4b87-8645-9b476aa1ae99
+
+cloudResources:
+  collections:
+    ../postman/collections/Otel Rezervasyon API: 83eeb84a-c469-4825-8420-991367931650

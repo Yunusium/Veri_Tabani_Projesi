@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.Extensions.Hosting;
 using MySqlConnector;
 
 namespace OtelRezervasyon.API.Middleware;
@@ -8,11 +9,13 @@ public class ExceptionMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly ILogger<ExceptionMiddleware> _logger;
+    private readonly IHostEnvironment _env;
 
-    public ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger)
+    public ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger, IHostEnvironment env)
     {
         _next = next;
         _logger = logger;
+        _env = env;
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -38,6 +41,10 @@ public class ExceptionMiddleware
                 status = HttpStatusCode.Unauthorized;
                 message = uex.Message;
                 break;
+            case ForbiddenException fex:
+                status = HttpStatusCode.Forbidden;
+                message = fex.Message;
+                break;
             case KeyNotFoundException kex:
                 status = HttpStatusCode.NotFound;
                 message = kex.Message;
@@ -52,7 +59,10 @@ public class ExceptionMiddleware
                 break;
             default:
                 status = HttpStatusCode.InternalServerError;
-                message = "Sunucu hatası oluştu: " + ex.Message;
+                // Ayrıntı yalnızca geliştirme ortamında kullanıcıya gösterilir; log'a her zaman yazılır.
+                message = _env.IsDevelopment()
+                    ? "Sunucu hatası oluştu: " + ex.Message
+                    : "Sunucu hatası oluştu.";
                 _logger.LogError(ex, "Beklenmeyen hata");
                 break;
         }
@@ -72,7 +82,12 @@ public class ExceptionMiddleware
     {
        
         if (mex.Number == 1644 || mex.SqlState == "45000")
-            return (HttpStatusCode.Conflict, $"Veritabanı Kuralı / Trigger: {mex.Message}");
+        {
+            // Oda çakışması (trigger) → 409. Diğer SIGNAL hataları (geçersiz girdi) → 400.
+            return mex.Message.Contains("zaten rezerve", StringComparison.OrdinalIgnoreCase)
+                ? (HttpStatusCode.Conflict, $"Veritabanı Kuralı / Trigger: {mex.Message}")
+                : (HttpStatusCode.BadRequest, $"Veritabanı Kuralı / Trigger: {mex.Message}");
+        }
 
         return mex.Number switch
         {

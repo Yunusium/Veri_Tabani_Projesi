@@ -79,21 +79,84 @@ public class KonaklamaRepository
         return list;
     }
 
+    /// <summary>
+    /// Bir konaklamanın hangi misafire ait olduğunu döndürür (yetki kontrolü için).
+    /// Konaklama yoksa null döner.
+    /// </summary>
+    public async Task<int?> GetMisafirIdByKonaklamaAsync(int konaklamaId)
+    {
+        await using var conn = await _db.CreateOpenConnectionAsync();
+        await using var cmd = new MySqlCommand("""
+            SELECT r.MisafirID
+            FROM Konaklama k
+            JOIN Rezervasyon r ON r.RezervasyonID = k.RezervasyonID
+            WHERE k.KonaklamaID = @Id;
+            """, conn);
+        cmd.Parameters.AddWithValue("@Id", konaklamaId);
+        var obj = await cmd.ExecuteScalarAsync();
+        if (obj is null || obj is DBNull) return null;
+        return Convert.ToInt32(obj);
+    }
+
     public async Task<int> CheckInAsync(int rezervasyonId, int personelId)
     {
         await using var conn = await _db.CreateOpenConnectionAsync();
         await using var tx = await conn.BeginTransactionAsync();
         try
         {
-            await using var cmdRez = new MySqlCommand(
-                "SELECT Durum FROM Rezervasyon WHERE RezervasyonID = @RezId FOR UPDATE;", conn, tx);
-            cmdRez.Parameters.AddWithValue("@RezId", rezervasyonId);
-            var durumObj = await cmdRez.ExecuteScalarAsync();
-            if (durumObj is null)
-                throw new InvalidOperationException("Rezervasyon bulunamadı.");
-            var durum = durumObj.ToString();
+            string durum;
+            int odaId;
+            DateTime giris, cikis;
+
+            // 1) Rezervasyonu kilitleyerek oku
+            await using (var cmdRez = new MySqlCommand("""
+                SELECT Durum, OdaID, GirisTarihi, CikisTarihi
+                FROM Rezervasyon
+                WHERE RezervasyonID = @RezId
+                FOR UPDATE;
+                """, conn, tx))
+            {
+                cmdRez.Parameters.AddWithValue("@RezId", rezervasyonId);
+                await using var r = await cmdRez.ExecuteReaderAsync();
+                if (!await r.ReadAsync())
+                    throw new KeyNotFoundException("Rezervasyon bulunamadı.");
+                durum = r.GetString("Durum");
+                odaId = r.GetInt32("OdaID");
+                giris = r.GetDateTime("GirisTarihi");
+                cikis = r.GetDateTime("CikisTarihi");
+            }
+
             if (durum is "iptal" or "tamamlandi")
                 throw new InvalidOperationException($"'{durum}' durumundaki rezervasyona check-in yapılamaz.");
+
+            // 2) Aynı rezervasyon için ikinci kez check-in yapılmasın
+            await using (var cmdVar = new MySqlCommand(
+                "SELECT COUNT(*) FROM Konaklama WHERE RezervasyonID = @RezId;", conn, tx))
+            {
+                cmdVar.Parameters.AddWithValue("@RezId", rezervasyonId);
+                if (Convert.ToInt32(await cmdVar.ExecuteScalarAsync()) > 0)
+                    throw new InvalidOperationException("Bu rezervasyon için check-in zaten yapılmış.");
+            }
+
+            // 3) Tarih penceresi: giriş gününden önce olmaz, çıkış günü ve sonrası olmaz
+            var bugun = DateTime.Today;
+            if (bugun < giris.Date)
+                throw new InvalidOperationException(
+                    $"Check-in en erken giriş tarihinde ({giris:dd.MM.yyyy}) yapılabilir.");
+            if (bugun >= cikis.Date)
+                throw new InvalidOperationException(
+                    $"Rezervasyonun çıkış tarihi ({cikis:dd.MM.yyyy}) geçmiş; check-in yapılamaz.");
+
+            // 4) Oda gerçekten boş olmalı (dolu / temizlikte / bakimda ise reddedilir)
+            await using (var cmdOda = new MySqlCommand(
+                "SELECT Durum FROM Oda WHERE OdaID = @OdaId FOR UPDATE;", conn, tx))
+            {
+                cmdOda.Parameters.AddWithValue("@OdaId", odaId);
+                var odaDurum = (await cmdOda.ExecuteScalarAsync())?.ToString();
+                if (odaDurum != "bos")
+                    throw new InvalidOperationException(
+                        $"Oda şu anda '{odaDurum}' durumunda. Check-in için oda 'bos' olmalıdır.");
+            }
 
             if (durum == "beklemede")
             {
@@ -154,6 +217,7 @@ public class KonaklamaRepository
     public async Task<int> AddHizmetAsync(int konaklamaId, KonaklamaHizmetiRequest req)
     {
         await using var conn = await _db.CreateOpenConnectionAsync();
+        await AcikKonaklamaKontrolAsync(conn, konaklamaId);
         await using var cmd = new MySqlCommand("""
             INSERT INTO KonaklamaHizmeti (KonaklamaID, EkHizmetID, Adet, Tarih)
             VALUES (@KonId, @HizId, @Adet, @Tarih);
@@ -204,9 +268,37 @@ public class KonaklamaRepository
         return list;
     }
 
+    /// <summary>Konaklama yoksa KeyNotFound, kapatılmışsa InvalidOperation fırlatır.</summary>
+    private static async Task AcikKonaklamaKontrolAsync(MySqlConnection conn, int konaklamaId)
+    {
+        await using var cmd = new MySqlCommand(
+            "SELECT GercekCikis FROM Konaklama WHERE KonaklamaID = @Id;", conn);
+        cmd.Parameters.AddWithValue("@Id", konaklamaId);
+        await using var r = await cmd.ExecuteReaderAsync();
+        if (!await r.ReadAsync())
+            throw new KeyNotFoundException("Konaklama bulunamadı.");
+        if (!await r.IsDBNullAsync(0))
+            throw new InvalidOperationException("Konaklama kapatılmış; işlem yapılamaz.");
+    }
+
     public async Task<int> AddOdemeAsync(OdemeRequest req)
     {
         await using var conn = await _db.CreateOpenConnectionAsync();
+        await AcikKonaklamaKontrolAsync(conn, req.KonaklamaID);
+
+        // Toplam borç sp_konaklama_tutari ile hesaplanır; yeni ödeme kalan borcu aşamaz.
+        var toplam = await GetToplamTutarAsync(req.KonaklamaID);
+        decimal odenen;
+        await using (var cmdOdenen = new MySqlCommand(
+            "SELECT COALESCE(SUM(Tutar), 0) FROM Odeme WHERE KonaklamaID = @Id;", conn))
+        {
+            cmdOdenen.Parameters.AddWithValue("@Id", req.KonaklamaID);
+            odenen = Convert.ToDecimal(await cmdOdenen.ExecuteScalarAsync());
+        }
+        var kalan = toplam - odenen;
+        if (req.Tutar > kalan)
+            throw new InvalidOperationException(
+                $"Ödeme tutarı ({req.Tutar:N2}) kalan borcu ({Math.Max(kalan, 0):N2}) aşıyor.");
         await using var cmd = new MySqlCommand("""
             INSERT INTO Odeme (KonaklamaID, Tutar, OdemeTuru, OdemeTarihi)
             VALUES (@KonId, @Tutar, @Tur, NOW());
