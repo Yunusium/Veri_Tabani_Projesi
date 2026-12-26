@@ -13,6 +13,7 @@ public class KonaklamaService
     public Task<List<BugunGirisCikisView>> GetBugunGirisCikisAsync() => _repo.GetBugunGirisCikisAsync();
     public Task<List<Konaklama>> GetKonaklamalarAsync(int? misafirId = null, bool sadeceAktif = false) =>
         _repo.GetKonaklamalarAsync(misafirId, sadeceAktif);
+    public Task<int?> GetMisafirIdByKonaklamaAsync(int konaklamaId) => _repo.GetMisafirIdByKonaklamaAsync(konaklamaId);
     public Task<int> CheckInAsync(int rezervasyonId, int personelId) => _repo.CheckInAsync(rezervasyonId, personelId);
     public Task<List<KonaklamaHizmeti>> GetHizmetlerAsync(int konaklamaId) => _repo.GetHizmetlerAsync(konaklamaId);
     public Task<int> AddHizmetAsync(int konaklamaId, KonaklamaHizmetiRequest req) => _repo.AddHizmetAsync(konaklamaId, req);

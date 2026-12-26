@@ -61,8 +61,8 @@ public record PersonelRequest(
     [Required] string Soyad,
     [Required] string Gorev,
     DateTime IseGirisTarihi,
-    string? KullaniciAdi = null,
-    string? Sifre = null
+    [MinLength(3)] string? KullaniciAdi = null,
+    [MinLength(6)] string? Sifre = null
 );
 
 public record MisafirUpdateRequest(
@@ -90,9 +90,9 @@ public record RezervasyonUpdateRequest(
     [Required] string Durum
 );
 
+// Check-in yapan personel yalnızca JWT'den alınır; istek gövdesinde personel kimliği yoktur.
 public record CheckInRequest(
-    [Range(1, int.MaxValue)] int RezervasyonID,
-    int? PersonelID = null
+    [Range(1, int.MaxValue)] int RezervasyonID
 );
 
 public record KonaklamaHizmetiRequest(

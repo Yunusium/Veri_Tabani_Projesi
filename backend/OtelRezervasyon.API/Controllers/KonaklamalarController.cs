@@ -14,6 +14,22 @@ public class KonaklamalarController : ControllerBase
 
     public KonaklamalarController(KonaklamaService service) => _service = service;
 
+    /// <summary>
+    /// Konaklama kaydının var olduğunu ve (misafir rolündeyse) çağıran kişiye ait olduğunu doğrular.
+    /// Sorun varsa döndürülecek yanıtı verir, sorun yoksa null döner.
+    /// </summary>
+    private async Task<IActionResult?> KonaklamaErisimKontrolAsync(int konaklamaId)
+    {
+        var sahipId = await _service.GetMisafirIdByKonaklamaAsync(konaklamaId);
+        if (sahipId is null)
+            return NotFound(new { hata = "Konaklama bulunamadı." });
+
+        if (User.GetRol() == "misafir" && User.GetMisafirId() != sahipId)
+            return Forbid();
+
+        return null;
+    }
+
    
     [HttpGet("bugun")]
     [Authorize(Roles = "resepsiyon,yonetici")]
@@ -36,15 +52,19 @@ public class KonaklamalarController : ControllerBase
     [Authorize(Roles = "resepsiyon,yonetici")]
     public async Task<IActionResult> CheckIn([FromBody] CheckInRequest req)
     {
-        var personelId = req.PersonelID ?? User.GetPersonelId()
-            ?? throw new InvalidOperationException("PersonelID bulunamadı.");
+        var personelId = User.GetPersonelId()
+            ?? throw new UnauthorizedAccessException("Token içinde personel kimliği bulunamadı.");
         var id = await _service.CheckInAsync(req.RezervasyonID, personelId);
         return Created(string.Empty, new { konaklamaId = id, mesaj = "Check-in tamamlandı, oda durumu 'dolu' olarak güncellendi." });
     }
 
     [HttpGet("{konaklamaId:int}/hizmetler")]
-    public async Task<IActionResult> GetHizmetler(int konaklamaId) =>
-        Ok(await _service.GetHizmetlerAsync(konaklamaId));
+    public async Task<IActionResult> GetHizmetler(int konaklamaId)
+    {
+        var engel = await KonaklamaErisimKontrolAsync(konaklamaId);
+        if (engel is not null) return engel;
+        return Ok(await _service.GetHizmetlerAsync(konaklamaId));
+    }
 
     [HttpPost("{konaklamaId:int}/hizmet")]
     [Authorize(Roles = "resepsiyon,yonetici")]
@@ -58,13 +78,19 @@ public class KonaklamalarController : ControllerBase
     [HttpGet("{konaklamaId:int}/tutar")]
     public async Task<IActionResult> GetToplamTutar(int konaklamaId)
     {
+        var engel = await KonaklamaErisimKontrolAsync(konaklamaId);
+        if (engel is not null) return engel;
         var toplam = await _service.GetToplamTutarAsync(konaklamaId);
         return Ok(new { konaklamaId, toplamTutar = toplam });
     }
 
     [HttpGet("{konaklamaId:int}/odemeler")]
-    public async Task<IActionResult> GetOdemeler(int konaklamaId) =>
-        Ok(await _service.GetOdemelerAsync(konaklamaId));
+    public async Task<IActionResult> GetOdemeler(int konaklamaId)
+    {
+        var engel = await KonaklamaErisimKontrolAsync(konaklamaId);
+        if (engel is not null) return engel;
+        return Ok(await _service.GetOdemelerAsync(konaklamaId));
+    }
 
     [HttpPost("odeme")]
     [Authorize(Roles = "resepsiyon,yonetici")]
@@ -95,8 +121,14 @@ public class RaporlarController : ControllerBase
 
     
     [HttpGet("aylik")]
-    public async Task<IActionResult> GetAylikRapor([FromQuery] int yil, [FromQuery] int ay) =>
-        Ok(await _service.GetAylikRaporAsync(yil, ay));
+    public async Task<IActionResult> GetAylikRapor([FromQuery] int yil, [FromQuery] int ay)
+    {
+        if (ay < 1 || ay > 12)
+            return BadRequest(new { hata = "Ay 1 ile 12 arasında olmalıdır.", durumKodu = 400 });
+        if (yil < 2000 || yil > 2100)
+            return BadRequest(new { hata = "Yıl geçersiz (2000-2100).", durumKodu = 400 });
+        return Ok(await _service.GetAylikRaporAsync(yil, ay));
+    }
 
    
     [HttpGet("yillik-grafik")]
@@ -105,8 +137,12 @@ public class RaporlarController : ControllerBase
 
    
     [HttpGet("loglar")]
-    public async Task<IActionResult> GetLoglar([FromQuery] int limit = 100) =>
-        Ok(await _service.GetIslemLoglariAsync(limit));
+    public async Task<IActionResult> GetLoglar([FromQuery] int limit = 100)
+    {
+        if (limit < 1 || limit > 500)
+            return BadRequest(new { hata = "limit 1 ile 500 arasında olmalıdır.", durumKodu = 400 });
+        return Ok(await _service.GetIslemLoglariAsync(limit));
+    }
 
   
     [HttpGet("bildirimler")]

@@ -88,9 +88,16 @@ public class MisafirlerController : ControllerBase
 
     public MisafirlerController(OtelYonetimService service) => _service = service;
 
+  
     [HttpGet]
     [Authorize(Roles = "resepsiyon,yonetici")]
-    public async Task<IActionResult> GetAll() => Ok(await _service.GetMisafirlerAsync());
+    public async Task<IActionResult> GetAll()
+    {
+        var liste = await _service.GetMisafirlerAsync();
+        foreach (var m in liste)
+            m.KimlikNo = KimlikMaskele(m.KimlikNo);
+        return Ok(liste);
+    }
 
     [HttpGet("me")]
     [Authorize(Roles = "misafir")]
@@ -108,6 +115,13 @@ public class MisafirlerController : ControllerBase
     {
         if (!await _service.UpdateMisafirAsync(id, req)) return NotFound();
         return Ok(new { mesaj = "Misafir güncellendi." });
+    }
+
+    private static string KimlikMaskele(string? kimlik)
+    {
+        if (string.IsNullOrEmpty(kimlik)) return string.Empty;
+        if (kimlik.Length <= 5) return new string('*', kimlik.Length);
+        return kimlik[..3] + new string('*', kimlik.Length - 5) + kimlik[^2..];
     }
 }
 

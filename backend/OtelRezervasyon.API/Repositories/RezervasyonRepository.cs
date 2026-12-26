@@ -76,6 +76,25 @@ public class RezervasyonRepository
         return list;
     }
 
+    /// <summary>
+    /// Odanın tip kapasitesini ve güncel durumunu döndürür (rezervasyon doğrulaması için).
+    /// Oda yoksa null döner.
+    /// </summary>
+    public async Task<(int Kapasite, string Durum)?> GetOdaKapasiteDurumAsync(int odaId)
+    {
+        await using var conn = await _db.CreateOpenConnectionAsync();
+        await using var cmd = new MySqlCommand("""
+            SELECT t.Kapasite, o.Durum
+            FROM Oda o
+            JOIN OdaTipi t ON t.OdaTipiID = o.OdaTipiID
+            WHERE o.OdaID = @OdaID;
+            """, conn);
+        cmd.Parameters.AddWithValue("@OdaID", odaId);
+        await using var r = await cmd.ExecuteReaderAsync();
+        if (!await r.ReadAsync()) return null;
+        return (r.GetInt32("Kapasite"), r.GetString("Durum"));
+    }
+
     public async Task<List<Rezervasyon>> GetRezervasyonlarAsync(int? misafirId = null)
     {
         var list = new List<Rezervasyon>();
@@ -165,7 +184,13 @@ public class RezervasyonRepository
     {
         await using var conn = await _db.CreateOpenConnectionAsync();
         await using var cmd = new MySqlCommand(
-            "UPDATE Rezervasyon SET Durum = 'iptal' WHERE RezervasyonID = @Id AND Durum IN ('beklemede', 'onayli');", conn);
+            """
+            UPDATE Rezervasyon r
+            SET r.Durum = 'iptal'
+            WHERE r.RezervasyonID = @Id
+              AND r.Durum IN ('beklemede', 'onayli')
+              AND NOT EXISTS (SELECT 1 FROM Konaklama k WHERE k.RezervasyonID = r.RezervasyonID);
+            """, conn);
         cmd.Parameters.AddWithValue("@Id", id);
         return await cmd.ExecuteNonQueryAsync() > 0;
     }
