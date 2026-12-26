@@ -1,0 +1,25 @@
+$kind: collection
+description: ""
+variables:
+  baseUrl: http://localhost:5000
+  bugun: ""
+  yarin: ""
+  yToken: ""
+  rToken: ""
+  mToken: ""
+  bosNo: ""
+  odaId: ""
+  odaNo: ""
+  kimlikNo: ""
+  eposta: ""
+  misafirId: ""
+  rezId: ""
+  konaklamaId: ""
+  katId: ""
+scripts:
+  - type: http:beforeRequest
+    code: |-
+      const gun = n => { const d = new Date(); d.setDate(d.getDate() + n); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+      pm.collectionVariables.set("bugun", gun(0));
+      pm.collectionVariables.set("yarin", gun(1));
+    language: text/javascript

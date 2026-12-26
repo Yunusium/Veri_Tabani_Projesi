@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/misafirler/gise"
+method: POST
+headers:
+  Authorization: Bearer {{rToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"ad": "Postman", "soyad": "Misafir", "kimlikNo": "{{kimlikNo}}", "telefon": "05550000000", "eposta": "{{eposta}}"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Durum 201", () => pm.response.to.have.status(201));
+      pm.collectionVariables.set("misafirId", pm.response.json().misafirId);
+    language: text/javascript
+  - type: beforeRequest
+    code: |-
+      pm.collectionVariables.set("kimlikNo", "9" + String(Date.now()).slice(-10));
+      pm.collectionVariables.set("eposta", "postman." + Date.now() + "@ornek.com");
+    language: text/javascript
+order: 3000

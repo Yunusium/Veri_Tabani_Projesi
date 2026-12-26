@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"kullaniciAdi": "hakan.yilmaz", "sifre": "Sifre123!"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Durum 200", () => pm.response.to.have.status(200));
+      pm.collectionVariables.set("yToken", pm.response.json().token);
+    language: text/javascript
+order: 1000

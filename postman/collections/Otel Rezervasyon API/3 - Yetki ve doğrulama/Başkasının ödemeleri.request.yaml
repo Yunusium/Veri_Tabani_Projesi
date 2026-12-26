@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/konaklamalar/1/odemeler"
+method: GET
+headers:
+  Authorization: Bearer {{mToken}}
+scripts:
+  - type: afterResponse
+    code: pm.test("Durum 403", () => pm.response.to.have.status(403));
+    language: text/javascript
+order: 3000

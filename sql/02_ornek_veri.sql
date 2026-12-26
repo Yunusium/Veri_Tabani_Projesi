@@ -1,7 +1,4 @@
--- Otel Rezervasyon ve Konaklama Yönetim Sistemi
--- 02_ornek_veri.sql : örnek veri (önce 01_tablolar.sql çalıştırılmalı)
--- 20 oda, 50 misafir, 200 rezervasyon. Rezervasyonlar her odada çakışmayacak şekilde üretildi.
--- Kullanıcı şifre hash'leri yer tutucudur; gerçek projede bcrypt ile üretilmelidir.
+
 
 USE OtelRezervasyon;
 

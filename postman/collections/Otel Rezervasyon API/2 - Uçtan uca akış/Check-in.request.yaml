@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseUrl}}/api/konaklamalar/checkin"
+method: POST
+headers:
+  Authorization: Bearer {{rToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"rezervasyonID": {{rezId}}}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Durum 201", () => pm.response.to.have.status(201));
+      pm.collectionVariables.set("konaklamaId", pm.response.json().konaklamaId);
+    language: text/javascript
+order: 6000

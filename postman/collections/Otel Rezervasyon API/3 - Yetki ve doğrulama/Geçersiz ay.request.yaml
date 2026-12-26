@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/raporlar/aylik?yil=2026&ay=13"
+method: GET
+headers:
+  Authorization: Bearer {{yToken}}
+queryParams:
+  yil: "2026"
+  ay: "13"
+scripts:
+  - type: afterResponse
+    code: pm.test("Durum 400", () => pm.response.to.have.status(400));
+    language: text/javascript
+order: 6000

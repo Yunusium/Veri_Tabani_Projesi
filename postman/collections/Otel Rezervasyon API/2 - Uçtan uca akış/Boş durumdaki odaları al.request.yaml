@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/odalar/durum-ozeti"
+method: GET
+headers:
+  Authorization: Bearer {{rToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Durum 200", () => pm.response.to.have.status(200));
+      pm.collectionVariables.set("bosNo", JSON.stringify(pm.response.json().filter(o => o.durum === "bos").map(o => o.odaNo)));
+    language: text/javascript
+order: 1000

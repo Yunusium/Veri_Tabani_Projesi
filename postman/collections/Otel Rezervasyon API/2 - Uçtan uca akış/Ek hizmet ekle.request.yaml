@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/konaklamalar/{{konaklamaId}}/hizmet"
+method: POST
+headers:
+  Authorization: Bearer {{rToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"ekHizmetID": 1, "adet": 1}'
+scripts:
+  - type: afterResponse
+    code: pm.test("Durum 201", () => pm.response.to.have.status(201));
+    language: text/javascript
+order: 8000

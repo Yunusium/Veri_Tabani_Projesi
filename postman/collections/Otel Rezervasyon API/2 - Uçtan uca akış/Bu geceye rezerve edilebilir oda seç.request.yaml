@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/odalar/bos?giris={{bugun}}&cikis={{yarin}}"
+method: GET
+headers:
+  Authorization: Bearer {{rToken}}
+queryParams:
+  giris: "{{bugun}}"
+  cikis: "{{yarin}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Durum 200", () => pm.response.to.have.status(200));
+      const bos = JSON.parse(pm.collectionVariables.get("bosNo"));
+      const oda = pm.response.json().find(o => bos.includes(o.odaNo));
+      pm.test("Uygun oda var", () => pm.expect(oda).to.not.be.undefined);
+      if (oda) { pm.collectionVariables.set("odaId", oda.odaID); pm.collectionVariables.set("odaNo", oda.odaNo); }
+    language: text/javascript
+order: 2000

@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseUrl}}/api/rezervasyonlar"
+method: POST
+headers:
+  Authorization: Bearer {{rToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"misafirID": {{misafirId}}, "odaID": {{odaId}}, "girisTarihi": "{{bugun}}", "cikisTarihi": "{{yarin}}", "kisiSayisi": 1}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Durum 201", () => pm.response.to.have.status(201));
+      pm.collectionVariables.set("rezId", pm.response.json().rezervasyonId);
+    language: text/javascript
+order: 4000

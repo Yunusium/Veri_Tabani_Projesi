@@ -1,0 +1,15 @@
+$kind: http-request
+name: "Rollback kontrolü: konaklama hâlâ açık"
+url: "{{baseUrl}}/api/konaklamalar?sadeceAktif=true"
+method: GET
+headers:
+  Authorization: Bearer {{rToken}}
+queryParams:
+  sadeceAktif: "true"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Durum 200", () => pm.response.to.have.status(200));
+      pm.test("Konaklama açık kaldı", () => pm.expect(pm.response.json().map(k => k.konaklamaID)).to.include(Number(pm.collectionVariables.get("konaklamaId"))));
+    language: text/javascript
+order: 13000
