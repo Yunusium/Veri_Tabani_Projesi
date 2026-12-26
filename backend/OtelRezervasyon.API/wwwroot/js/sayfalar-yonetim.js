@@ -1,6 +1,5 @@
 const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 
-// Kütüphane kullanmadan basit sütun grafik.
 function grafik(veri, anahtar, bicim) {
   const enBuyuk = Math.max(1, ...veri.map((v) => v[anahtar]));
   return el("div", { class: "grafik" }, veri.map((v) =>

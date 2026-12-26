@@ -99,7 +99,6 @@ public class OtelYonetimRepository
         return list;
     }
 
-    // VIEW: v_oda_durumu
     public async Task<List<OdaDurumuView>> GetOdaDurumuViewAsync()
     {
         var list = new List<OdaDurumuView>();

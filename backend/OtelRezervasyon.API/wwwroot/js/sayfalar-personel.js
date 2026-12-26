@@ -5,7 +5,6 @@ function dugme(yazi, islem, sinif) {
 }
 const odemeTuru = () => el("select", {}, el("option", { value: "nakit" }, "nakit"), el("option", { value: "kart" }, "kart"));
 
-// Başlıklı bir kart açar; yukle() içeriği (yeniden) çizer.
 async function liste(kap, baslik, ciz, ...ust) {
   const kutu = el("div");
   kap.append(el("section", { class: "kart" }, el("h2", {}, baslik), ust, kutu));

@@ -90,7 +90,6 @@ public record RezervasyonUpdateRequest(
     [Required] string Durum
 );
 
-// Check-in yapan personel yalnızca JWT'den alınır; istek gövdesinde personel kimliği yoktur.
 public record CheckInRequest(
     [Range(1, int.MaxValue)] int RezervasyonID
 );

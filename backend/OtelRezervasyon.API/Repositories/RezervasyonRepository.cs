@@ -76,10 +76,6 @@ public class RezervasyonRepository
         return list;
     }
 
-    /// <summary>
-    /// Odanın tip kapasitesini ve güncel durumunu döndürür (rezervasyon doğrulaması için).
-    /// Oda yoksa null döner.
-    /// </summary>
     public async Task<(int Kapasite, string Durum)?> GetOdaKapasiteDurumAsync(int odaId)
     {
         await using var conn = await _db.CreateOpenConnectionAsync();

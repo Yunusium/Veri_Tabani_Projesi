@@ -313,7 +313,6 @@ JOIN Oda o ON o.OdaID = r.OdaID
 WHERE r.CikisTarihi = CURDATE()
   AND r.Durum = 'onayli';
 
--- 4b. Oda bazında güncel durum ve son temizlik tarihi
 CREATE OR REPLACE VIEW v_oda_durumu AS
 SELECT o.OdaID, o.OdaNo, o.Kat, t.TipAdi, o.Durum,
        (SELECT MAX(tk.Tarih) FROM TemizlikKaydi tk WHERE tk.OdaID = o.OdaID) AS SonTemizlik

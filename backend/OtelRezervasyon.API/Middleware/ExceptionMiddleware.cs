@@ -59,7 +59,6 @@ public class ExceptionMiddleware
                 break;
             default:
                 status = HttpStatusCode.InternalServerError;
-                // Ayrıntı yalnızca geliştirme ortamında kullanıcıya gösterilir; log'a her zaman yazılır.
                 message = _env.IsDevelopment()
                     ? "Sunucu hatası oluştu: " + ex.Message
                     : "Sunucu hatası oluştu.";
@@ -83,7 +82,6 @@ public class ExceptionMiddleware
        
         if (mex.Number == 1644 || mex.SqlState == "45000")
         {
-            // Oda çakışması (trigger) → 409. Diğer SIGNAL hataları (geçersiz girdi) → 400.
             return mex.Message.Contains("zaten rezerve", StringComparison.OrdinalIgnoreCase)
                 ? (HttpStatusCode.Conflict, $"Veritabanı Kuralı / Trigger: {mex.Message}")
                 : (HttpStatusCode.BadRequest, $"Veritabanı Kuralı / Trigger: {mex.Message}");

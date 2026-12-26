@@ -29,11 +29,6 @@ public class RezervasyonService
 
     public Task<Rezervasyon?> GetByIdAsync(int id) => _repo.GetByIdAsync(id);
 
-    /// <summary>
-    /// Rezervasyon isteğini veritabanına gitmeden önce doğrular:
-    /// tarih sırası, geçmiş tarih, oda varlığı, bakım durumu ve kişi sayısı / kapasite.
-    /// (Oda çakışması hâlâ trigger tarafından kontrol edilir.)
-    /// </summary>
     private async Task DogrulaAsync(int odaId, DateTime giris, DateTime cikis, int kisiSayisi, bool yeniKayit)
     {
         if (cikis.Date <= giris.Date)

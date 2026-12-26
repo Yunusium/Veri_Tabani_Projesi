@@ -1,4 +1,3 @@
-// Token yalnızca bellekte tutulur (localStorage/sessionStorage kullanılmaz); sayfa yenilenince oturum kapanır.
 const Api = (() => {
   let token = null;
   const api = { onYetkisiz: () => {} };

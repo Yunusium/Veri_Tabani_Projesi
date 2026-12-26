@@ -14,10 +14,6 @@ public class KonaklamalarController : ControllerBase
 
     public KonaklamalarController(KonaklamaService service) => _service = service;
 
-    /// <summary>
-    /// Konaklama kaydının var olduğunu ve (misafir rolündeyse) çağıran kişiye ait olduğunu doğrular.
-    /// Sorun varsa döndürülecek yanıtı verir, sorun yoksa null döner.
-    /// </summary>
     private async Task<IActionResult?> KonaklamaErisimKontrolAsync(int konaklamaId)
     {
         var sahipId = await _service.GetMisafirIdByKonaklamaAsync(konaklamaId);

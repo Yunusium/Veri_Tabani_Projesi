@@ -1,4 +1,3 @@
-// Güvenlik: sunucudan gelen hiçbir veri innerHTML ile yazılmaz; her şey metin düğümü olarak eklenir (XSS'e karşı).
 function el(etiket, ozellikler, ...cocuklar) {
   const e = document.createElement(etiket);
   for (const [k, v] of Object.entries(ozellikler || {})) {
@@ -44,7 +43,6 @@ function tablo(basliklar, satirlar) {
 
 const alan = (etiket, girdi) => el("label", {}, etiket, girdi);
 
-// Düğmeyi işlem boyunca kilitler, hatayı kullanıcıya gösterir.
 async function calistir(dugme, islem) {
   dugme.disabled = true;
   try { await islem(); } catch (e) { toast(e.message, true); } finally { dugme.disabled = false; }

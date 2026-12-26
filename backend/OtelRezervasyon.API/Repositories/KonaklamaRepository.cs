@@ -79,10 +79,6 @@ public class KonaklamaRepository
         return list;
     }
 
-    /// <summary>
-    /// Bir konaklamanın hangi misafire ait olduğunu döndürür (yetki kontrolü için).
-    /// Konaklama yoksa null döner.
-    /// </summary>
     public async Task<int?> GetMisafirIdByKonaklamaAsync(int konaklamaId)
     {
         await using var conn = await _db.CreateOpenConnectionAsync();
@@ -108,7 +104,6 @@ public class KonaklamaRepository
             int odaId;
             DateTime giris, cikis;
 
-            // 1) Rezervasyonu kilitleyerek oku
             await using (var cmdRez = new MySqlCommand("""
                 SELECT Durum, OdaID, GirisTarihi, CikisTarihi
                 FROM Rezervasyon
@@ -129,7 +124,6 @@ public class KonaklamaRepository
             if (durum is "iptal" or "tamamlandi")
                 throw new InvalidOperationException($"'{durum}' durumundaki rezervasyona check-in yapılamaz.");
 
-            // 2) Aynı rezervasyon için ikinci kez check-in yapılmasın
             await using (var cmdVar = new MySqlCommand(
                 "SELECT COUNT(*) FROM Konaklama WHERE RezervasyonID = @RezId;", conn, tx))
             {
@@ -138,7 +132,6 @@ public class KonaklamaRepository
                     throw new InvalidOperationException("Bu rezervasyon için check-in zaten yapılmış.");
             }
 
-            // 3) Tarih penceresi: giriş gününden önce olmaz, çıkış günü ve sonrası olmaz
             var bugun = DateTime.Today;
             if (bugun < giris.Date)
                 throw new InvalidOperationException(
@@ -147,7 +140,6 @@ public class KonaklamaRepository
                 throw new InvalidOperationException(
                     $"Rezervasyonun çıkış tarihi ({cikis:dd.MM.yyyy}) geçmiş; check-in yapılamaz.");
 
-            // 4) Oda gerçekten boş olmalı (dolu / temizlikte / bakimda ise reddedilir)
             await using (var cmdOda = new MySqlCommand(
                 "SELECT Durum FROM Oda WHERE OdaID = @OdaId FOR UPDATE;", conn, tx))
             {
@@ -268,7 +260,6 @@ public class KonaklamaRepository
         return list;
     }
 
-    /// <summary>Konaklama yoksa KeyNotFound, kapatılmışsa InvalidOperation fırlatır.</summary>
     private static async Task AcikKonaklamaKontrolAsync(MySqlConnection conn, int konaklamaId)
     {
         await using var cmd = new MySqlCommand(
@@ -286,7 +277,6 @@ public class KonaklamaRepository
         await using var conn = await _db.CreateOpenConnectionAsync();
         await AcikKonaklamaKontrolAsync(conn, req.KonaklamaID);
 
-        // Toplam borç sp_konaklama_tutari ile hesaplanır; yeni ödeme kalan borcu aşamaz.
         var toplam = await GetToplamTutarAsync(req.KonaklamaID);
         decimal odenen;
         await using (var cmdOdenen = new MySqlCommand(

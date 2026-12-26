@@ -23,7 +23,6 @@ public class MisafirGisheController : ControllerBase
 
     public MisafirGisheController(MisafirGisheRepository repo) => _repo = repo;
 
-    /// <summary>Hesabı olmayan misafiri gişeden kaydeder (yalnızca Misafir kaydı).</summary>
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] GisheMisafirRequest req)
     {

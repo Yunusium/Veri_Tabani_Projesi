@@ -52,7 +52,6 @@ async function sOdaAra(kap) {
     for (const t of await Api.get("/api/oda-tipleri")) tip.append(el("option", { value: t.odaTipiID }, t.tipAdi));
   } catch (e) { toast(e.message, true); }
 
-  // Personel, rezervasyonu seçtiği misafir adına açar.
   const personel = Oturum.rol !== "misafir";
   const misafir = el("select");
   if (personel) {

@@ -13,7 +13,6 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers()
     .ConfigureApiBehaviorOptions(options =>
     {
-        // Model doğrulama hataları da API'nin diğer hata biçimiyle aynı olsun: { hata, durumKodu, detaylar }
         options.InvalidModelStateResponseFactory = ctx =>
         {
             var detaylar = ctx.ModelState
@@ -82,7 +81,6 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 
 builder.Services.AddAuthorization();
-// CORS: yalnızca yapılandırmadaki kaynaklara izin verilir (arayüz aynı kaynaktan sunulduğu için normalde gerekmez).
 var izinliOriginler = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
     ?? new[] { "http://localhost:5000" };
 builder.Services.AddCors(opt =>
@@ -90,7 +88,6 @@ builder.Services.AddCors(opt =>
     opt.AddDefaultPolicy(policy => policy.WithOrigins(izinliOriginler).AllowAnyHeader().AllowAnyMethod());
 });
 
-// Kaba kuvvet denemelerine karşı: giriş ve kayıt uçları IP başına dakikada 10 istekle sınırlı.
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -155,7 +152,6 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseMiddleware<ExceptionMiddleware>();
-// Swagger yalnızca geliştirme ortamında açık (üretimde API şeması dışarı verilmez).
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

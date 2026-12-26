@@ -1,6 +1,5 @@
 const Oturum = { token: null, rol: null, ad: null };
 
-// Menüde görünen sayfalar rol bazlıdır. Bu yalnızca görünüm içindir; asıl yetki kontrolü sunucudadır.
 const SAYFALAR = {
   giris: { acik: true, goster: sGiris },
   kayit: { acik: true, goster: sKayit },
@@ -35,7 +34,6 @@ function cikis() {
   gitHash("#/giris");
 }
 
-// Hash zaten aynıysa hashchange tetiklenmez, o durumda sayfayı elle çiz.
 function gitHash(hedef) {
   if (location.hash === hedef) yonlendir();
   else location.hash = hedef;
